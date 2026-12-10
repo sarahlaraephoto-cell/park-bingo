@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>People Watching Bingo: Park Edition</title>
+<style>
+  :root {
+    --night: #14213d;
+    --deep: #0b1530;
+    --gold: #f6c453;
+    --cream: #fff8e7;
+    --ink: #1c2541;
+    --pink: #ff6f91;
+    --win: #2ec4b6;
+    --spice: #ff5a3c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--cream);
+    background:
+      radial-gradient(circle at 15% 8%, rgba(246,196,83,.18), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(255,111,145,.16), transparent 38%),
+      linear-gradient(180deg, var(--night), var(--deep));
+    min-height: 100vh;
+    padding: 14px 10px calc(24px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.5rem;
+    text-align: center;
+    margin: 4px 0 2px;
+    color: var(--gold);
+    letter-spacing: .3px;
+  }
+  .sub { text-align: center; font-size: .82rem; opacity: .8; margin: 0 0 12px; }
+
+  .bar { display: flex; gap: 8px; margin-bottom: 10px; }
+  input[type=text] {
+    flex: 1; min-width: 0;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.08);
+    color: var(--cream);
+    font-size: 1rem;
+  }
+  input[type=text]::placeholder { color: rgba(255,248,231,.55); }
+  button {
+    font: inherit; font-weight: 700; font-size: .85rem;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 0;
+    background: var(--gold);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button.ghost { background: rgba(255,255,255,.1); color: var(--cream); border: 1px solid rgba(255,255,255,.25); }
+
+  .packs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .chip {
+    font-size: .78rem; font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    color: var(--cream);
+    border: 1px solid rgba(255,255,255,.25);
+  }
+  .chip.on { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .chip.spicy.on { background: var(--spice); color: #fff; border-color: var(--spice); }
+  .hint { font-size: .74rem; opacity: .7; margin: 0 2px 10px; }
+
+  .status {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .82rem; margin: 0 2px 8px; opacity: .9;
+  }
+  .letters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 5px; }
+  .letters span {
+    text-align: center; font-family: Georgia, serif; font-weight: 700;
+    font-size: 1.25rem; color: var(--gold);
+  }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .cell {
+    aspect-ratio: 1 / 1.12;
+    background: var(--cream);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 4px 3px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    font-size: clamp(.56rem, 2.55vw, .74rem);
+    line-height: 1.12;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    transition: transform .08s ease, background .15s ease;
+    overflow: hidden;
+  }
+  .cell:active { transform: scale(.95); }
+  .cell .emo { font-size: clamp(1.05rem, 5vw, 1.5rem); line-height: 1; margin-bottom: 3px; }
+  .cell.on { background: var(--gold); }
+  .cell.on::after {
+    content: "✓"; position: absolute; top: 2px; right: 5px;
+    font-size: .8rem; font-weight: 900; color: var(--ink);
+  }
+  .cell.free { background: var(--pink); color: #fff; }
+  .cell.win { background: var(--win); color: #06302c; }
+
+  .banner {
+    display: none;
+    margin: 12px 0 0;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--win);
+    color: #06302c;
+    text-align: center;
+    font-weight: 800;
+    font-size: 1.15rem;
+    animation: pop .35s ease;
+  }
+  .banner.show { display: block; }
+  .banner small { display: block; font-weight: 600; font-size: .8rem; margin-top: 3px; }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .actions button { flex: 1; }
+
+  details {
+    margin-top: 14px;
+    background: rgba(255,255,255,.07);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: .86rem;
+  }
+  summary { font-weight: 700; cursor: pointer; color: var(--gold); }
+  details ul { padding-left: 18px; margin: 8px 0 2px; }
+  details li { margin-bottom: 5px; line-height: 1.35; }
+  .mine { list-style: none; padding: 0; margin: 8px 0 0; }
+  .mine li {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.12);
+  }
+  .mine button { padding: 4px 9px; font-size: .75rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✨ People Watching Bingo ✨</h1>
+  <p class="sub">Park edition. Everyone gets their own card.</p>
+
+  <div class="bar">
+    <input id="name" type="text" placeholder="Your name" autocomplete="off" maxlength="20">
+    <button id="deal">Deal my card</button>
+  </div>
+
+  <div class="packs" id="packs"></div>
+  <p class="hint">Pick your packs, then deal. Park and holiday packs add about 5 squares each.</p>
+
+  <div class="status">
+    <span id="who">Type your name to get a card</span>
+    <span id="count"></span>
+  </div>
+
+  <div class="letters"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="actions">
+    <button class="ghost" id="clear">Clear marks</button>
+    <button class="ghost" id="fresh">New card</button>
+  </div>
+
+  <details>
+    <summary>✏️ My squares (make your own)</summary>
+    <div class="bar" style="margin-top:10px">
+      <input id="customText" type="text" placeholder="e.g. This year's park sweatshirt" maxlength="48">
+      <button id="customAdd">Add</button>
+    </div>
+    <ul class="mine" id="mineList"></ul>
+    <p class="hint" style="margin-top:8px">Saved on this phone. Turn on the "My squares" pack and deal a new card to use them.</p>
+  </details>
+
+  <details open>
+    <summary>How to play</summary>
+    <ul>
+      <li>Each player opens this page on their own phone and types their name. Different name = different card. Playing solo works too.</li>
+      <li>Spot it, call it out loud so the group can confirm, then tap the square. Arguing about whether it counts is part of the game.</li>
+      <li>One sighting counts for one player only. First to call it gets it.</li>
+      <li>Five in a row (across, down or diagonal) wins the round. Winner picks the next snack.</li>
+      <li>Long day? Keep going for <b>four corners</b>, then <b>blackout</b> (the whole card).</li>
+      <li>Keep it quiet: no pointing, no photos of strangers. If you spot a lost child, skip the square and find a cast member.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+const PACKS = {
+  classic: { label: "Classic", items: [
+    ["😅","Visibly sweaty T-shirt"],
+    ["👨‍👩‍👧‍👦","Matching family shirts"],
+    ["👯","Matching outfits beyond the shirt"],
+    ["💸","Dad in a \"this trip broke me\" shirt"],
+    ["🪣","Dad in a bucket hat"],
+    ["🛵","Decorated stroller or scooter"],
+    ["🍿","Souvenir popcorn bucket"],
+    ["🗺️","Paper map"],
+    ["😱","Screaming child"],
+    ["🚫","Family with zero Disney merch"],
+    ["🧑‍🦰","Redhead"],
+    ["🪖","Camo"],
+    ["🐣","4+ kids, no backup adults"],
+    ["😩","Clearly miserable"],
+    ["🤩","Living their best life"],
+    ["💎","Absurdly good-looking family"],
+    ["🤳","Selfie stick or tripod"],
+    ["📹","Live streamer or vlogger"],
+    ["👵","Cute old couple"],
+    ["🧥","Dressed for the wrong weather"],
+    ["🥳","Group you'd like to join"],
+    ["💦","Inexplicably wet"],
+    ["🪑","Portable seat"],
+    ["📖","Reading a book"],
+    ["⛳","Golf shirt"],
+    ["📌","Pin traders mid-trade"],
+    ["🧦","Compression socks"],
+    ["🖋️","Disney tattoo"],
+    ["🩹","Wrist, knee or ankle brace"],
+    ["🏅","runDisney medal or race shirt"],
+    ["🎧","Over-the-ear headphones"],
+    ["📷","Professional camera"],
+    ["🏈","Your team's jersey or hat"],
+    ["🧭","Clearly lost"],
+    ["📏","Adult over 6'6\" or under 5'"],
+    ["👋","Someone you actually know"],
+    ["🫠","Frazzled cast member"],
+    ["🌈","Unnatural hair color"],
+    ["✨","Glitter"],
+    ["🎒","Loungefly backpack"],
+    ["💙","Stitch anything"],
+    ["⭐","VIP tour guide in plaid"],
+    ["🏃","Running to a reservation"],
+    ["😴","Sleeping kid"],
+    ["🥊","Kids fighting"],
+    ["🫧","Bubbles (wand must be in use)"],
+    ["👜","Designer bag, real or fake"],
+    ["🧔","Man with a ponytail"],
+    ["🔁","Same people, third sighting"],
+    ["🌀","Personal fan or spray-bottle fan"],
+    ["🧊","Cooling towel"],
+    ["🔋","Portable charger in use"],
+    ["💻","Laptop or work call on vacation"],
+    ["🎟️","Annual Passholder merch"],
+    ["🤱","Baby in a carrier"],
+    ["🧬","Family reunion shirts"],
+    ["💍","Proposal"],
+    ["👰","Bride and groom ears"],
+    ["🛍️","Putting on merch they just bought"],
+    ["🥵","Sunburn"],
+    ["🦶","Walking like their feet are done"],
+    ["📸","Instagram husband"],
+    ["🧑‍🤝‍🧑","Teenagers holding hands"],
+    ["🩴","Man in flip-flops"],
+    ["👠","Shoes that won't last the day"],
+    ["📋","The group's planner"],
+    ["🍦","Dropped food (must witness the drop)"],
+    ["🧴","Hand sanitizer"],
+    ["🚻","Urgent bathroom dash"],
+    ["😷","Mask"],
+    ["👮","Security or police officer"],
+    ["📍","Kid with a tracker tag"],
+    ["🐒","Kid on a leash backpack"],
+    ["🎨","Kid with face paint"],
+    ["🪧","Cute stroller name sign"],
+    ["🤲","Digging in someone's backpack while walking"],
+    ["☔","Rain gear, no rain"],
+    ["🧗","Kid on dad's shoulders"],
+    ["🥸","Mustache"],
+    ["🧙","Non-Disney fandom gear"],
+    ["☕","Joffrey's or Starbucks cup"],
+    ["👖","Ripped jeans"],
+    ["🚌","School or charity group"],
+    ["📱","FaceTime at full volume"],
+    ["🗣️","Another language overheard"],
+    ["🧺","Two or more shopping bags"],
+    ["👗","Disneybounding"],
+    ["👒","Ginormous hat"],
+    ["🌟","Celebrity (or a convincing lookalike)"],
+    ["🎆","Tie-dye"],
+    ["😂","Genuinely funny T-shirt"],
+    ["🥰","Parent being great with their kid"],
+    ["🧑‍💼","Cast member in the wrong land's costume"],
+    ["⌚","Sock tan or watch tan"],
+    ["🦶","Barefoot"],
+    ["🪪","Lanyard"],
+    ["🤰","Baby bump"],
+    ["🖤","Goth at Disney"],
+    ["🦔","Mohawk or fauxhawk"],
+    ["💈","Undercut"],
+    ["💠","Multiple facial piercings"],
+    ["🏋️","Dressed for the gym"],
+    ["🕶️","Leather pants or shorts"],
+    ["🙈","Something they're not supposed to have in the park"],
+    ["🐭","Character out for a walk"],
+    ["✝️","Jesus T-shirt"],
+    ["🦸","Marvel or Star Wars shirt"],
+    ["🎂","Birthday button"],
+    ["👍","Kid sucking their thumb"]
+  ]},
+  spicy: { label: "🌶️ Spicy", items: [
+    ["🔥","Hot dad or hot mom"],
+    ["💔","Couple fighting"],
+    ["⚖️","Mismatched couple (one is way out of the other's league)"],
+    ["🍻","Over-served"],
+    ["😒","Dad who clearly regrets everything"],
+    ["📉","Man who won't see the divorce coming"],
+    ["🙄","Too cool for Disney"],
+    ["🪩","Dressed for the club, not the castle"],
+    ["🩲","Visible thong"],
+    ["👙","Midriff out"],
+    ["🫣","Wardrobe malfunction"],
+    ["🚨","Should have been dress coded"],
+    ["🥴","Trying too hard"],
+    ["🛋️","Not trying enough"],
+    ["💄","Too much makeup"],
+    ["😬","PDA that makes you uncomfortable"],
+    ["🤝","Awkward hand-holding"],
+    ["🎓","Frat boy"],
+    ["🐊","Florida Man"],
+    ["💪","Muscle head"],
+    ["🧢","Political hat or shirt"],
+    ["🤔","Person you're confused by"],
+    ["📵","Parent ignoring their kid"],
+    ["🍺","Dad bod"],
+    ["🤬","Angry phone call"],
+    ["🤳","Wannabe influencer"],
+    ["🖐️","Person you'd slap for no reason"],
+    ["🧴","Way too pale or way too tan"],
+    ["🧟","Adult mid-meltdown"]
+  ]},
+  ak: { label: "Animal Kingdom", items: [
+    ["🐆","Leopard print"],
+    ["🦓","Zebra or tiger print"],
+    ["🐾","Animal print ears"],
+    ["🦁","Lion King ears or shirt"],
+    ["🎈","Up ears or shirt"],
+    ["🏔️","Yeti hat"],
+    ["🧭","Wilderness Explorer earning badges"],
+    ["🥾","Full safari outfit"],
+    ["🔭","Binoculars"],
+    ["💙","Avatar or Pandora gear"]
+  ]},
+  epcot: { label: "EPCOT", items: [
+    ["🍷","Drinking Around the World shirt"],
+    ["🗑️","Eating on a trash can"],
+    ["🍹","Double-fisting drinks"],
+    ["🔎","Festival scavenger hunt in progress"],
+    ["📔","Festival passport"],
+    ["🏃","Sprinting to a dining reservation"],
+    ["🐉","Figment anything"],
+    ["🍺","Matching drinking-team shirts"]
+  ]},
+  hs: { label: "Hollywood Studios", items: [
+    ["⚔️","Lightsaber"],
+    ["🤖","Someone carrying a droid"],
+    ["🎩","Dapper Day outfit"],
+    ["🧥","Full Jedi robes"],
+    ["🍹","Double-fisting drinks"],
+    ["🥛","Blue or green milk"],
+    ["👽","Toy Story alien gear"],
+    ["🚀","Star Wars family shirts"]
+  ]},
+  holiday: { label: "🎄 Holiday", items: [
+    ["🎅","Santa hat ears"],
+    ["🎄","Ugly Christmas sweater"],
+    ["☕","Hot cocoa or holiday cup"],
+    ["🍪","Gingerbread or holiday treat"],
+    ["🦌","Reindeer antlers"],
+    ["🎁","Holiday family pajamas or plaid"],
+    ["🧣","Just-bought sweatshirt because they're cold"],
+    ["💡","Light-up holiday necklace"]
+  ]},
+  custom: { label: "✏️ My squares", items: [] }
+};
+const BASE = ["classic", "spicy"];
+const ADDONS = ["ak", "epcot", "hs", "holiday", "custom"];
+
+const LINES = (() => {
+  const l = [];
+  for (let r = 0; r < 5; r++) l.push([0,1,2,3,4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) l.push([0,1,2,3,4].map(r => r * 5 + c));
+  l.push([0,6,12,18,24], [4,8,12,16,20]);
+  return l;
+})();
+const CORNERS = [0, 4, 20, 24];
+const KEY = "parkBingo.v2";
+const CUSTOM_KEY = "parkBingo.custom";
+const FREE = ["🏰", "FREE: Mickey ears"];
+
+function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+function write(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+let state = read(KEY) || { name: "", salt: 0, packs: ["classic"], cells: [], marked: [] };
+let custom = read(CUSTOM_KEY) || [];
+PACKS.custom.items = custom.map(t => ["✏️", t]);
+const save = () => write(KEY, state);
+
+function hash(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return h >>> 0;
+}
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffled(arr, rand) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function deal(name, salt) {
+  const packs = state.packs.slice();
+  const rand = rng(hash(name.trim().toLowerCase() + "#" + salt + "#" + packs.join(",")));
+  const picked = [];
+  const seen = new Set();
+  const take = (items, max) => {
+    let n = 0;
+    for (const it of shuffled(items, rand)) {
+      if (picked.length >= 24 || n >= max) break;
+      if (seen.has(it[1])) continue;
+      seen.add(it[1]); picked.push(it); n++;
+    }
+  };
+  ADDONS.filter(p => packs.includes(p)).forEach(p => take(PACKS[p].items, p === "custom" ? 8 : 5));
+  let base = [];
+  BASE.filter(p => packs.includes(p)).forEach(p => { base = base.concat(PACKS[p].items); });
+  take(base, 24);
+  if (picked.length < 24) take(PACKS.classic.items, 24); // no base pack picked: top up from Classic
+  const cells = shuffled(picked, rand);
+  cells.splice(12, 0, FREE);
+  state = { name: name.trim(), salt, packs, cells, marked: cells.map((_, i) => i === 12) };
+  save();
+  render();
+}
+
+function renderPacks() {
+  const box = document.getElementById("packs");
+  box.innerHTML = "";
+  Object.keys(PACKS).forEach(id => {
+    const b = document.createElement("button");
+    b.className = "chip" + (id === "spicy" ? " spicy" : "") + (state.packs.includes(id) ? " on" : "");
+    b.textContent = PACKS[id].label;
+    b.addEventListener("click", () => {
+      const on = state.packs.includes(id);
+      if (!on && id === "spicy" && !confirm("Spicy pack: if you're easily offended, do not open. Add it?")) return;
+      if (!on && id === "custom" && !custom.length) { alert("Add a few of your own squares below first."); return; }
+      state.packs = on ? state.packs.filter(p => p !== id) : state.packs.concat(id);
+      save(); renderPacks();
+    });
+    box.appendChild(b);
+  });
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const winning = new Set();
+  let lines = 0;
+  LINES.forEach(line => {
+    if (line.every(i => state.marked[i])) { lines++; line.forEach(i => winning.add(i)); }
+  });
+
+  state.cells.forEach((c, i) => {
+    const free = i === 12;
+    const d = document.createElement("div");
+    d.className = "cell" + (free ? " free" : "") + (state.marked[i] ? " on" : "") + (winning.has(i) ? " win" : "");
+    const emo = document.createElement("div");
+    emo.className = "emo";
+    emo.textContent = c[0];
+    const txt = document.createElement("div");
+    txt.textContent = c[1];
+    d.append(emo, txt);
+    if (!free) d.addEventListener("click", () => { state.marked[i] = !state.marked[i]; save(); render(); });
+    grid.appendChild(d);
+  });
+
+  const has = state.cells.length > 0;
+  const found = has ? state.marked.filter(Boolean).length - 1 : 0;
+  document.getElementById("who").textContent = has ? state.name + "'s card" : "Type your name to get a card";
+  document.getElementById("count").textContent = has ? found + " / 24 spotted" : "";
+
+  const banner = document.getElementById("banner");
+  const blackout = has && state.marked.every(Boolean);
+  const corners = has && CORNERS.every(i => state.marked[i]);
+  if (blackout) {
+    banner.innerHTML = "🎆 BLACKOUT! 🎆<small>You saw everything. Legend status.</small>";
+  } else if (lines > 0) {
+    banner.innerHTML = "🎉 BINGO, " + escapeHtml(state.name) + "! 🎉<small>" +
+      (lines > 1 ? lines + " lines. " : "") + (corners ? "Four corners too. " : "") + "Keep going for blackout.</small>";
+  } else if (corners) {
+    banner.innerHTML = "⭐ Four corners! ⭐<small>Now go get a line.</small>";
+  }
+  banner.classList.toggle("show", blackout || lines > 0 || corners);
+}
+
+function renderCustom() {
+  const ul = document.getElementById("mineList");
+  ul.innerHTML = "";
+  custom.forEach((t, i) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = t;
+    const rm = document.createElement("button");
+    rm.className = "ghost";
+    rm.textContent = "Remove";
+    rm.addEventListener("click", () => { custom.splice(i, 1); saveCustom(); });
+    li.append(span, rm);
+    ul.appendChild(li);
+  });
+}
+function saveCustom() {
+  write(CUSTOM_KEY, custom);
+  PACKS.custom.items = custom.map(t => ["✏️", t]);
+  if (!custom.length) { state.packs = state.packs.filter(p => p !== "custom"); save(); }
+  renderCustom(); renderPacks();
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+const nameInput = document.getElementById("name");
+function dealFromInput() {
+  const n = nameInput.value.trim();
+  if (!n) { nameInput.focus(); return; }
+  if (state.cells.length && !confirm("Deal a new card for " + n + "? Marks will be cleared.")) return;
+  const same = n.toLowerCase() === (state.name || "").toLowerCase();
+  deal(n, same ? (state.salt || 0) + 1 : 0);
+  nameInput.blur();
+}
+document.getElementById("deal").addEventListener("click", dealFromInput);
+nameInput.addEventListener("keydown", e => { if (e.key === "Enter") dealFromInput(); });
+
+document.getElementById("clear").addEventListener("click", () => {
+  if (!state.cells.length || !confirm("Clear all your marks?")) return;
+  state.marked = state.cells.map((_, i) => i === 12);
+  save(); render();
+});
+document.getElementById("fresh").addEventListener("click", () => {
+  const n = state.name || nameInput.value.trim();
+  if (!n) { nameInput.focus(); return; }
+  if (state.cells.length && !confirm("Shuffle a brand new card?")) return;
+  deal(n, (state.salt || 0) + 1);
+});
+
+const customInput = document.getElementById("customText");
+function addCustom() {
+  const t = customInput.value.trim();
+  if (!t) { customInput.focus(); return; }
+  if (!custom.includes(t)) custom.push(t);
+  customInput.value = "";
+  if (!state.packs.includes("custom")) { state.packs.push("custom"); save(); }
+  saveCustom();
+}
+document.getElementById("customAdd").addEventListener("click", addCustom);
+customInput.addEventListener("keydown", e => { if (e.key === "Enter") addCustom(); });
+
+if (state.name) nameInput.value = state.name;
+renderPacks();
+renderCustom();
+render();
+</script>
+</body>
+</html>
