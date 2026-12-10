@@ -126,6 +126,14 @@
   .banner small { display: block; font-weight: 600; font-size: .8rem; margin-top: 3px; }
   @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+  #flash { position: fixed; inset: 0; pointer-events: none; z-index: 19; background: var(--gold); opacity: 0; }
+  #flash.go { animation: flash 1.5s ease-out; }
+  @keyframes flash { 0%, 40%, 80% { opacity: .55; } 20%, 60%, 100% { opacity: 0; } }
+  .cell.win.party { animation: winPulse .5s ease-in-out 4; }
+  @keyframes winPulse { 50% { transform: scale(1.08); background: var(--gold); } }
+  @media (prefers-reduced-motion: reduce) { #flash.go, .cell.win.party { animation: none; } }
+
   .actions { display: flex; gap: 8px; margin-top: 12px; }
   .actions button { flex: 1; }
 
@@ -148,6 +156,8 @@
 </style>
 </head>
 <body>
+<div id="flash"></div>
+<canvas id="confetti"></canvas>
 <div class="wrap">
   <h1>✨ People Watching Bingo ✨</h1>
   <p class="sub">Park edition. Everyone gets their own card.</p>
@@ -517,6 +527,63 @@ function render() {
     banner.innerHTML = "⭐ Four corners! ⭐<small>Now go get a line.</small>";
   }
   banner.classList.toggle("show", blackout || lines > 0 || corners);
+
+  // celebrate only when a tap adds a new line (or finishes the card), not on page load
+  const score = lines + (blackout ? 100 : 0);
+  if (lastScore !== null && score > lastScore) party();
+  lastScore = score;
+}
+
+let lastScore = null;
+function party() {
+  const flash = document.getElementById("flash");
+  flash.classList.remove("go");
+  void flash.offsetWidth;
+  flash.classList.add("go");
+  document.querySelectorAll(".cell.win").forEach(c => c.classList.add("party"));
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 240]);
+  confetti();
+}
+
+let confettiRun = 0;
+function confetti() {
+  const cv = document.getElementById("confetti");
+  const ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const w = window.innerWidth, h = window.innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const colors = ["#f6c453", "#ff6f91", "#2ec4b6", "#fff8e7", "#7aa2ff", "#ff5a3c"];
+  const bits = [];
+  for (let i = 0; i < 160; i++) {
+    bits.push({
+      x: Math.random() * w,
+      y: -20 - Math.random() * h * 0.6,
+      vx: (Math.random() - 0.5) * 3,
+      vy: 2.5 + Math.random() * 4,
+      size: 6 + Math.random() * 7,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.3,
+      color: colors[i % colors.length]
+    });
+  }
+  const run = ++confettiRun;
+  const start = performance.now();
+  (function frame(now) {
+    if (run !== confettiRun) return;
+    ctx.clearRect(0, 0, w, h);
+    if (now - start > 4500) return;
+    for (const b of bits) {
+      b.x += b.vx; b.y += b.vy; b.rot += b.vr; b.vy += 0.03;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rot);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2);
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  })(start);
 }
 
 function renderCustom() {
